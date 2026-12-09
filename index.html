@@ -1016,6 +1016,8 @@ html[data-mode=dark] .ap-dlg .row button.ok{background:#16A34A}
   .arch-set{margin:6px 12px 14px}
   .theme-pop{left:10px}
 }
+.en-line{display:block;direction:ltr;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:.84em;font-weight:400;color:#555;margin-top:2px;line-height:1.45}
+th .en-line,.q-hero .en-line{color:inherit;opacity:.85}
 </style>
 <style id="iosSkin">
 /* ===== iOS-inspired skin: squircle icons, glass bars, segmented tabs, grouped cards ===== */
@@ -1295,6 +1297,10 @@ setTimeout(go,14000);
       <span class="cap-suffix">ج</span>
     </div>
     <div class="cap-detected" id="capDetected"></div>
+    <div class="field" style="margin-top:10px"><label>قيمة الحصة الواحدة (جنيه)</label>
+      <input type="number" id="shareValue" min="1" placeholder="مثال: 100 أو 1000 (اختياري)" oninput="onShareValueInput()">
+      <div class="cap-detected" id="shareTotalInfo"></div>
+    </div>
     <div id="capDepositWrap" style="display:none;margin-top:8px;background:rgba(21,128,61,.12);border:1px solid rgba(21,128,61,.4);border-radius:9px;padding:9px">
       <label class="chk-row" style="margin:0">
         <input type="checkbox" id="depositCapital" onchange="S.depositCapital=this.checked;recalc()">
@@ -1440,6 +1446,12 @@ setTimeout(go,14000);
     </div>
   </div>
 
+  <!-- خيارات المخرجات (آخر النموذج) -->
+  <div class="sec-lbl">⚙️ خيارات المخرجات</div>
+  <label class="chk-row" style="margin:6px 0"><input type="checkbox" id="hidePricesChk" onchange="S.hidePrices=this.checked;recalc()"> 🚫 إخفاء الأسعار — إرسال البيان بدون أسعار (عرض فني)</label>
+  <label class="chk-row" style="margin:6px 0"><input type="checkbox" id="bilingualChk" onchange="onBilingualToggle(this.checked)"> 🌐 إخراج البيان بالعربية + الإنجليزية (اكتبي بالعربي والترجمة تلقائية)</label>
+  <div id="bilingualHint" style="display:none;font-size:.72rem;opacity:.75;line-height:1.7;margin:2px 0 8px">الترجمة بتتم تلقائي: العبارات الثابتة جاهزة، والنصوص المكتوبة (نشاط/ملاحظات/أسماء) بتتترجم أونلاين لو في إنترنت. راجعي الترجمة قبل الإرسال. <span id="bilingualStatus"></span></div>
+
   <!-- مراجعة / تعديل المستندات المسلّمة للعميل -->
   <div id="docReviewWrap" style="display:none;margin-top:10px">
     <button type="button" onclick="toggleDocReview()" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.4);border-radius:9px;padding:10px 12px;color:var(--gold-light);font-family:'Cairo',sans-serif;font-size:.84rem;font-weight:800;cursor:pointer">
@@ -1521,6 +1533,7 @@ setTimeout(go,14000);
             <tr>
               <th>اسم الشريك</th>
               <th>حصة الشريك</th>
+              <th class="q-cnt-col">عدد الحصص</th>
               <th>نسبة الشريك</th>
               <th>صفة الشريك</th>
             </tr>
@@ -1529,6 +1542,7 @@ setTimeout(go,14000);
           <tr>
             <td style="font-weight:800">الإجمالي</td>
             <td id="qCapTotal" style="font-weight:800"></td>
+            <td class="q-cnt-col" id="qCntTotal" style="font-weight:800"></td>
             <td style="font-weight:800">%100</td>
             <td></td>
           </tr>
@@ -1958,12 +1972,14 @@ function addPartner(solo=false, external=false){
         <div class="pct-box" id="pval_${pIdx}">—</div></div>`
       :external?''
       :`<div class="field-row col2" style="gap:8px;margin-bottom:8px">
-          <div><label style="font-size:.75rem;color:rgba(var(--fg),.6);font-weight:700;display:block;margin-bottom:4px">قيمة الحصة (جنيه)</label>
+          <div><label style="font-size:.75rem;color:rgba(var(--fg),.6);font-weight:700;display:block;margin-bottom:4px">قيمة حصته (جنيه)</label>
             <input type="number" id="pshare_${pIdx}" min="0" placeholder="0" oninput="onShareInput(${pIdx})" style="background:rgba(var(--fg),.07);border:1.5px solid rgba(var(--fg),.11);border-radius:7px;padding:8px 11px;color:white;font-family:'Cairo',sans-serif;font-size:.85rem;width:100%"></div>
           <div><label style="font-size:.75rem;color:rgba(var(--fg),.6);font-weight:700;display:block;margin-bottom:4px">النسبة %</label>
             <input type="number" class="pct-in" id="ppct_${pIdx}" min="0" max="100" step="0.01" placeholder="—" oninput="onPctInput(${pIdx})" style="background:rgba(var(--fg),.07);border:1.5px solid rgba(var(--fg),.11);border-radius:7px;padding:8px 11px;color:white;width:100%"></div>
         </div>`
     }
+    ${external?'':`<div class="field" id="pcntWrap_${pIdx}" style="display:none;margin-bottom:8px"><label style="font-size:.75rem;font-weight:700">عدد الحصص</label>
+      <input type="number" id="pcnt_${pIdx}" min="0" step="1" placeholder="—" oninput="onCountInput(${pIdx})" style="background:rgba(var(--fg),.07);border:1.5px solid rgba(var(--fg),.11);border-radius:7px;padding:8px 11px;color:white;font-family:'Cairo',sans-serif;width:100%"></div>`}
     ${!external?`<label class="chk-row" id="dirLabel_${pIdx}">
       <input type="checkbox" id="pdir_${pIdx}" onchange="onDirChange(${pIdx})">
       مدير
@@ -2167,7 +2183,8 @@ function updateSoloValue(pIdx){
   if(!box)return;
   const cap=S.capitalValue||0;
   S.partners[pIdx].share=cap;
-  box.textContent=cap>0?cap.toLocaleString('en-US')+' ج (100%)'  :'—';
+  const sv=+S.shareValue||0;
+  box.textContent=cap>0?cap.toLocaleString('en-US')+' ج (100%)'+(sv>0?' — '+fmtCnt(cap/sv)+' حصة':''):'—';
 }
 
 function deletePartner(pIdx,domIdx){
@@ -2177,6 +2194,31 @@ function deletePartner(pIdx,domIdx){
   recalc();
 }
 
+/* ── قيمة الحصة وعدد الحصص ── */
+function fmtCnt(n){ n=Math.round((+n||0)*1000)/1000; return n.toLocaleString('en-US'); }
+function onShareValueInput(){
+  S.shareValue=+document.getElementById('shareValue').value||0;
+  refreshCounts(); recalc();
+}
+function refreshCounts(){
+  const sv=+S.shareValue||0, cap=+S.capitalValue||0;
+  const info=document.getElementById('shareTotalInfo');
+  if(info) info.textContent=(sv>0&&cap>0)?('✓ إجمالي عدد الحصص: '+fmtCnt(cap/sv)+' حصة'+(Math.abs(cap/sv-Math.round(cap/sv))>1e-9?' ⚠️ رأس المال لا يقبل القسمة على قيمة الحصة':'')):'';
+  S.partners.forEach((p,i)=>{
+    const w=document.getElementById('pcntWrap_'+i), e=document.getElementById('pcnt_'+i);
+    if(!w||!e) return;
+    w.style.display=sv>0?'':'none';
+    if(sv>0&&document.activeElement!==e) e.value=(+p.share>0)?fmtCnt(p.share/sv).replace(/,/g,''):'';
+  });
+  if(S.partners.length===1) try{ updateSoloValue(0); }catch(e){}
+}
+function onCountInput(pIdx){
+  const sv=+S.shareValue||0; if(!(sv>0)) return;
+  const c=+document.getElementById('pcnt_'+pIdx).value||0;
+  const v=Math.round(c*sv*100)/100;
+  const se=document.getElementById('pshare_'+pIdx); if(se) se.value=v||'';
+  onShareInput(pIdx);
+}
 function onShareInput(pIdx){
   const val=+document.getElementById('pshare_'+pIdx).value||0;
   S.partners[pIdx].share=val;
@@ -2627,8 +2669,128 @@ function shareCheckConfirm(){
   const f=n=>Number(n).toLocaleString('en-US');
   return confirm('⚠️ مجموع حصص الشركاء ('+f(c.sum)+' ج) مش مساوي لرأس المال ('+f(c.cap)+' ج).\n\nتكمّلي برضه؟');
 }
+
+/* ══════════════════════════════════════
+   🌐 عربي + إنجليزي
+   ══════════════════════════════════════ */
+const EN_CACHE_KEY='msalem_en_cache_v1';
+let _enCache={}; try{ _enCache=JSON.parse(localStorage.getItem(EN_CACHE_KEY)||'{}')||{}; }catch(e){}
+function _enSave(){ try{ const k=Object.keys(_enCache); if(k.length>600) k.slice(0,k.length-600).forEach(x=>delete _enCache[x]); localStorage.setItem(EN_CACHE_KEY,JSON.stringify(_enCache)); }catch(e){} }
+const EN_DICT=/*EN_DICT_START*/{"مشروع تأسيس": "Company Formation Project", "مشروع تأسيس — عرض فني": "Company Formation Project — Technical Offer", "الاسم التجاري وبيانات العميل": "Company Name & Client Details", "الاسم بالعربية": "Name in Arabic", "الاسم بالإنجليزية": "Name in English", "العميل": "Client", "هاتف التواصل": "Contact phone", "البريد الإلكتروني": "Email", "المحافظة": "Governorate", "رأس المال وتوزيع الحصص": "Capital & Share Distribution", "اسم الشريك": "Partner name", "حصة الشريك": "Partner's share value", "عدد الحصص": "Number of shares", "نسبة الشريك": "Ownership %", "صفة الشريك": "Capacity", "الإجمالي": "Total", "مدير وشريك": "Manager & partner", "شريك": "Partner", "صلاحيات المديرين في السجل التجاري": "Managers' Powers in the Commercial Register", "نشاط الشركة": "Company Activity", "لم يُحدد بعد": "Not specified yet", "العنوان": "Address", "المستندات المسلّمة للعميل بعد التأسيس": "Documents Delivered to the Client after Formation", "البيان": "Description", "ملاحظات": "Notes", "مستخرج من السجل التجاري": "Commercial register extract", "البطاقة الضريبية": "Tax card", "صورة ضوئية من عقد التأسيس": "Copy of the articles of association", "أصل طلب القيد في السجل التجاري": "Original commercial register registration application", "سجل المستفيدين [خاص بالسجل التجاري]": "Beneficial owners register [Commercial Register]", "مستندات مطلوبة من العميل": "Documents Required from the Client", "المستند": "Document", "اشتراطات التأسيس": "Formation Requirements", "⚠️ شروط مؤسس الشركة: ألا يكون يعمل بالحكومة، ولا يمارس مهنة المحاماة، وأن يكون سنه فوق 21 عامًا.": "⚠️ Founder conditions: must not be a government employee, must not practise law, and must be over 21 years of age.", "شركة الشخص الواحد: إيداع بنكي لكامل رأس المال قبل تأسيس الشركة.": "One-person company: the full capital must be deposited in a bank before the company is formed.", "العرض المالي": "Financial Offer", "البند": "Item", "التكلفة": "Cost", "الرسوم الأساسية للتأسيس": "Basic formation fees", "إجمالي التكلفة": "Total cost", "📌 الأسعار شاملة رسوم المكتب والجهات الحكومية — قد تستلزم بعض الأنشطة متطلبات إضافية يتم إبلاغك بها.": "📌 Prices include the office fees and government fees — some activities may require additional requirements, which we will notify you of.", "⏱ مدة التأسيس العادية من شهر إلى شهر ونصف تقريبًا من تاريخ توقيع العقد وسداد التكلفة.": "⏱ Normal formation time is approximately one to one and a half months from the contract signing and payment of the cost.", "خدمات اختيارية مقترحة بعد التأسيس": "Optional Services Suggested after Formation", "الخدمة": "Service", "السعر": "Price", "💡 هذه خدمات اختيارية يمكن طلبها بعد إتمام التأسيس، وأسعارها غير مضمومة إلى إجمالي العرض أعلاه.": "💡 These are optional services that can be requested after formation is complete; their prices are not included in the total offer above.", "نظام سداد الدفعات": "Payment Schedule", "المبلغ": "Amount", "إجمالي الدفعات": "Total payments", "© 2026 مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "© 2026 Mahmoud Salem Office for Accounting, Auditing & Company Formation", "مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "Mahmoud Salem Office for Accounting, Auditing & Company Formation", "📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "📞 01222203004 📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📞 01222203004  📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "تسجيل منظومة الفواتير الإلكترونية": "E-invoicing system registration", "التسجيل في ضريبة القيمة المضافة": "VAT registration", "فتح ملف تأمينات اجتماعية": "Social insurance file opening", "تسجيل اتحاد مقاولين التشييد والبناء": "Construction contractors union registration", "بطاقة تصديرية": "Export card", "بطاقة استيرادية": "Import card", "تسجيل علامة تجارية": "Trademark registration", "فتح حساب بنكي": "Bank account opening", "خدمة VIP لتأسيس الشركة": "VIP company formation service", "إقرار الدخل السنوي": "Annual income tax return", "إقرارات القيمة المضافة": "VAT returns", "أتعاب تعديل السجل التجاري": "Commercial register amendment fees", "أتعاب تعديل البطاقة الضريبية": "Tax card amendment fees", "قانون 159 — شركات الأموال": "Law 159 — Joint-stock & limited companies", "قانون 72 — الاستثمار": "Law 72 — Investment", "القاهرة": "Cairo", "الجيزة": "Giza", "الإسكندرية": "Alexandria", "الدقهلية": "Dakahlia", "الشرقية": "Sharqia", "القليوبية": "Qalyubia", "كفر الشيخ": "Kafr El-Sheikh", "الغربية": "Gharbia", "المنوفية": "Monufia", "البحيرة": "Beheira", "دمياط": "Damietta", "بورسعيد": "Port Said", "الإسماعيلية": "Ismailia", "السويس": "Suez", "الفيوم": "Fayoum", "شمال سيناء": "North Sinai", "جنوب سيناء": "South Sinai", "بني سويف": "Beni Suef", "المنيا": "Minya", "أسيوط": "Assiut", "سوهاج": "Sohag", "قنا": "Qena", "الأقصر": "Luxor", "أسوان": "Aswan", "البحر الأحمر": "Red Sea", "الوادي الجديد": "New Valley", "مطروح": "Matrouh"}/*EN_DICT_END*/;
+const _AR=/[؀-ۿ]/;
+const _TR={'ا':'a','أ':'a','إ':'e','آ':'a','ب':'b','ت':'t','ث':'th','ج':'g','ح':'h','خ':'kh','د':'d','ذ':'z','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ئ':'e','ؤ':'o','ء':'','ـ':''};
+const _NAMES={'محمد':'Mohamed','احمد':'Ahmed','أحمد':'Ahmed','محمود':'Mahmoud','مصطفى':'Mostafa','علي':'Ali','عبد':'Abdel','عبدالله':'Abdullah','عبدالرحمن':'Abdelrahman','عبدالعزيز':'Abdelaziz','ابراهيم':'Ibrahim','إبراهيم':'Ibrahim','اسماعيل':'Ismail','إسماعيل':'Ismail','خالد':'Khaled','حسن':'Hassan','حسين':'Hussein','عمر':'Omar','يوسف':'Youssef','طارق':'Tarek','سعيد':'Said','سامي':'Samy','سالم':'Salem','سيد':'Sayed','السيد':'El-Sayed','هاني':'Hany','ياسر':'Yasser','كريم':'Karim','عادل':'Adel','ماجد':'Maged','نور':'Nour','نورا':'Noura','نهى':'Noha','منى':'Mona','هدى':'Hoda','سارة':'Sara','ساره':'Sara','فاطمة':'Fatma','مريم':'Mariam','عائشة':'Aisha','زينب':'Zeinab','شيماء':'Shaimaa','دينا':'Dina','رنا':'Rana','هبة':'Heba','أمل':'Amal','امل':'Amal','ايمان':'Eman','إيمان':'Eman','عمرو':'Amr','السعيد':'El-Saeed','الشيخ':'El-Sheikh','النجار':'El-Naggar','الجمل':'El-Gamal','الشريف':'El-Sherif','ابو':'Abou','أبو':'Abou','بن':'Ben','ابن':'Ibn'};
+function translitName(t){
+  return String(t||'').trim().split(/\s+/).map(w=>{
+    if(_NAMES[w]) return _NAMES[w];
+    let pre='',x=w; if(/^ال/.test(x)&&x.length>3){ pre='El-'; x=x.slice(2); if(_NAMES[x]) return pre+_NAMES[x]; }
+    let o=''; for(const ch of x) o+=(_TR[ch]!==undefined?_TR[ch]:ch);
+    o=o.replace(/(.)\1{2,}/g,'$1$1'); return pre+o.charAt(0).toUpperCase()+o.slice(1);
+  }).join(' ');
+}
+function _numEn(t){ return t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }
+function _curEn(t){ return t.replace(/(\d[\d,\.]*)\s*(?:ج\.?م?|جنيه(?:ا)?(?: مصري)?)/g,'EGP $1'); }
+function _knownNames(){ const a=[]; (S.partners||[]).forEach(p=>{ if(p&&p.name) a.push(p.name.trim()); }); if(S.clientName) a.push(S.clientName.trim()); return a.filter(Boolean).sort((x,y)=>y.length-x.length); }
+
+const _MON={'يناير':'January','فبراير':'February','مارس':'March','أبريل':'April','إبريل':'April','مايو':'May','يونيو':'June','يوليو':'July','أغسطس':'August','سبتمبر':'September','أكتوبر':'October','نوفمبر':'November','ديسمبر':'December'};
+function _dateEn(t){ return _numEn(t).replace(/(\d+)\s+(\S+)\s+(\d{4})/,(m,d,mo,y)=>_MON[mo]?(d+' '+_MON[mo]+' '+y):m); }
+function enPattern(t){
+  let m;
+  if((m=t.match(/^تاريخ العرض:\s*(.+)$/))) return 'Quotation date: '+_dateEn(m[1]);
+  if(/^\d+\s+\S+\s+\d{4}$/.test(_numEn(t))&&_dateEn(t)!==_numEn(t)) return _dateEn(t);
+  if((m=t.match(/^صالح لمدة:\s*(.+?)\s*يومًا?$/))) return 'Valid for: '+_numEn(m[1])+' days';
+  if((m=t.match(/^(\d+)\s*يومًا?$/))) return m[1]+' days';
+  if((m=t.match(/^رقم العرض:\s*(.+)$/))) return 'Quotation No.: '+m[1];
+  if((m=t.match(/^شركة ذات مسئولية محدودة خاضعة لأحكام القانون (\d+) لسنة (\d+)$/))) return 'Limited liability company under Law No. '+m[1]+' of '+m[2];
+  if((m=t.match(/^شركة الشخص الواحد.*?القانون (\d+) لسنة (\d+)/))) return 'One-person limited liability company under Law No. '+m[1]+' of '+m[2];
+  if((m=t.match(/^رأس مال الشركة (\S+) ج(?: — قيمة الحصة (\S+) ج — إجمالي عدد الحصص (\S+) حصة)?$/))) return 'Company capital EGP '+m[1]+(m[2]?(' — share value EGP '+m[2]+' — total shares '+m[3]):'');
+  if((m=t.match(/^([\d,\.]+)\s*ج$/))) return 'EGP '+m[1];
+  if((m=t.match(/^([\d,\.]+)\s*(?:ج)?\s*\(100%\)\s*(?:—\s*([\d,\.]+)\s*حصة)?$/))) return 'EGP '+m[1]+(m[2]?(' — '+m[2]+' shares'):'');
+  if(/^[\d\s,\.%\-–—\/:+]+$/.test(_numEn(t))) return '';
+  if(/[A-Za-z]{3,}/.test(t)) return '';
+  return null;
+}
+function enLookup(t, kind){
+  t=String(t||'').replace(/\s+/g,' ').trim();
+  if(!t||!_AR.test(t)) return undefined;
+  if(kind==='name') return translitName(t);
+  if(EN_DICT[t]!==undefined) return EN_DICT[t];
+  { const pp=enPattern(t); if(pp!==null) return pp; }
+  if(_enCache[t]!==undefined) return _enCache[t];
+  return null; // needs online translation
+}
+let _enQueue=new Set(), _enBusy=false;
+async function _enOnline(text){
+  let q=text; _knownNames().forEach(n=>{ q=q.split(n).join(translitName(n)); });
+  q=_numEn(q);
+  try{
+    const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q='+encodeURIComponent(q));
+    if(r.ok){ const j=await r.json(); const out=(j[0]||[]).map(x=>x[0]).join(''); if(out) return out; }
+  }catch(e){}
+  try{
+    if(q.length<=480){ const r=await fetch('https://api.mymemory.translated.net/get?langpair=ar|en&q='+encodeURIComponent(q)); if(r.ok){ const j=await r.json(); const out=j&&j.responseData&&j.responseData.translatedText; if(out&&!/MYMEMORY|QUERY LENGTH/i.test(out)) return out; } }
+  }catch(e){}
+  return null;
+}
+async function _enRun(){
+  if(_enBusy) return; _enBusy=true;
+  const st=document.getElementById('bilingualStatus');
+  let failed=0;
+  try{
+    while(_enQueue.size){
+      const t=_enQueue.values().next().value; _enQueue.delete(t);
+      if(_enCache[t]!==undefined) continue;
+      if(st) st.textContent='⏳ جاري الترجمة...';
+      const o=await _enOnline(t);
+      if(o){ _enCache[t]=_curEn(o); } else { failed++; _enCache[t]=''; }
+    }
+  } finally { _enBusy=false; _enSave(); }
+  if(st) st.textContent=failed?'⚠️ تعذّرت ترجمة '+failed+' نص (تأكدي من الإنترنت) — اكتبي الإنجليزي يدويًا لو لزم':'✓ تمت الترجمة';
+  try{ applyBilingual(true); }catch(e){}
+}
+function onBilingualToggle(on){
+  S.bilingual=!!on;
+  const h=document.getElementById('bilingualHint'); if(h) h.style.display=on?'block':'none';
+  recalc();
+}
+const _BLK='DIV,P,TABLE,UL,OL,LI,TR,TD,TH,SECTION,H1,H2,H3,H4,TBODY,THEAD';
+function applyBilingual(noQueue){
+  const paper=document.getElementById('quotePaper'); if(!paper) return;
+  paper.querySelectorAll('.en-line').forEach(e=>e.remove());
+  paper.classList.toggle('is-bi',!!S.bilingual);
+  const h=document.getElementById('bilingualHint'); if(h) h.style.display=S.bilingual?'block':'none';
+  if(!S.bilingual) return;
+  const leaves=[];
+  paper.querySelectorAll('*').forEach(el=>{
+    if(el.classList.contains('en-line')||el.tagName==='SCRIPT'||el.tagName==='STYLE') return;
+    if(el.closest('.en-line')) return;
+    if(!_AR.test(el.textContent)) return;
+    for(const c of el.children){ if(_BLK.indexOf(c.tagName)>=0) return; }
+    let own=''; el.childNodes.forEach(n=>{ if(n.nodeType===3) own+=n.nodeValue; else if(n.nodeType===1&&n.tagName!=='BR') own+=n.textContent; });
+    if(!_AR.test(own)) return;
+    // skip invisible
+    let v=el; while(v&&v!==paper){ if(v.style&&v.style.display==='none') return; v=v.parentElement; }
+    leaves.push(el);
+  });
+  const nameSel='#qClient, #qPartnersBody td:first-child';
+  const top=leaves.filter(el=>!leaves.some(o=>o!==el&&o.contains(el)));
+  top.forEach(el=>{
+    const txt=el.textContent.replace(/\s+/g,' ').trim();
+    let en;
+    if(el.matches(nameSel)) en=enLookup(txt,'name');
+    else en=enLookup(txt);
+    if(en===null){ en=undefined; if(!noQueue && txt.length<=900) _enQueue.add(txt); }
+    if(!en) return;
+    en=_curEn(en);
+    const d=document.createElement('span'); d.className='en-line'; d.dir='ltr'; d.textContent=en;
+    el.appendChild(d);
+  });
+  if(!noQueue && _enQueue.size) _enRun();
+}
+
 function recalc(){
   try{ setTimeout(renderShareCheck,0); }catch(e){}
+  try{ refreshCounts(); }catch(e){}
   window.__qDocs=[];
   // Keep joint/solo toggles synced across all directors' cards
   syncPermModeUI();
@@ -2742,7 +2904,10 @@ function recalc(){
   // Capital & partners
   const cap=S.capitalValue||0;
   const shareVal=cap>0?'قيمة الحصة '+fmt(cap):'—';
-  document.getElementById('qCapSummary').textContent=cap>0?('رأس مال الشركة '+fmt(cap)+' — قيمة الحصة ألف جنيه'):'رأس المال لم يُحدد بعد';
+  const sv=+S.shareValue||0;
+  document.getElementById('qCapSummary').textContent=cap>0?('رأس مال الشركة '+fmt(cap)+(sv>0?(' — قيمة الحصة '+fmt(sv)+' — إجمالي عدد الحصص '+fmtCnt(cap/sv)+' حصة'):'')):'رأس المال لم يُحدد بعد';
+  document.getElementById('qCntTotal').textContent=sv>0&&cap>0?fmtCnt(cap/sv):'';
+  document.querySelectorAll('#quotePaper .q-cnt-col').forEach(e=>{ e.style.display=sv>0?'':'none'; });
   document.getElementById('qCapTotal').textContent=cap>0?fmt(cap):'—';
 
   const tbody=document.getElementById('qPartnersBody');
@@ -2752,7 +2917,7 @@ function recalc(){
     const pct=cap>0&&p.share>0?(p.share/cap*100).toFixed(2).replace(/\.?0+$/,'')+'%':'—';
     const role=p.isDirector?'مدير وشريك':'شريك';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${p.name||'—'}</td><td>${p.share>0?fmt(p.share):'—'}</td><td>${pct}</td><td>${role}</td>`;
+    tr.innerHTML=`<td>${p.name||'—'}</td><td>${p.share>0?fmt(p.share):'—'}</td><td class="q-cnt-col" style="${sv>0?'':'display:none'}">${sv>0&&p.share>0?fmtCnt(p.share/sv):'—'}</td><td>${pct}</td><td>${role}</td>`;
     tbody.appendChild(tr);
   });
 
@@ -3105,6 +3270,12 @@ function recalc(){
     instSection.style.display='none';
   }
 
+  // إخفاء الأسعار → عرض فني بدون أي أرقام مالية
+  const _ht=document.querySelector('#quotePaper .q-hero-title');
+  if(_ht) _ht.textContent=S.hidePrices?'مشروع تأسيس — عرض فني':'مشروع تأسيس';
+  if(S.hidePrices){ ['qFinSection','qSuggestSection','qInstallmentsSection'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display='none'; }); }
+  try{ applyBilingual(); }catch(e){ console.warn('bilingual',e); }
+
   // Silently keep working data between visits (debounced)
   autoSaveToBrowser();
 }
@@ -3171,7 +3342,7 @@ function buildWordHTML(){
   // Partners / shares (read the rendered rows)
   const partners=[...paper.querySelectorAll('#qPartnersBody tr')].map(tr=>{
     const td=tr.querySelectorAll('td');
-    return td.length>=4?[C(td[0].innerText),C(td[1].innerText),C(td[2].innerText),C(td[3].innerText)]:null;
+    return td.length>=5?[C(td[0].innerText),C(td[1].innerText),C(td[3].innerText),C(td[4].innerText),(S.shareValue>0?C(td[2].innerText):'')]:null;
   }).filter(Boolean);
   const capTotal=C((document.getElementById('qCapTotal')||{innerText:''}).innerText);
   const capSummary=C((document.getElementById('qCapSummary')||{innerText:''}).innerText);
@@ -3230,9 +3401,9 @@ function buildWordHTML(){
   if(capSummary) b+=`<p style="margin:3pt 0">${esc(capSummary)}</p>`;
   if(partners.length){
     b+=`<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;border:1px solid #000;font-size:10.5pt">
-      <tr><td style="font-weight:bold">اسم الشريك</td><td style="font-weight:bold">حصة الشريك</td><td style="font-weight:bold">نسبة الشريك</td><td style="font-weight:bold">صفة الشريك</td></tr>
-      ${partners.map(p=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`).join('')}
-      ${capTotal?`<tr><td style="font-weight:bold">الإجمالي</td><td style="font-weight:bold">${esc(capTotal)}</td><td style="font-weight:bold">100%</td><td></td></tr>`:''}
+      <tr><td style="font-weight:bold">اسم الشريك</td><td style="font-weight:bold">حصة الشريك</td>${S.shareValue>0?'<td style="font-weight:bold">عدد الحصص</td>':''}<td style="font-weight:bold">نسبة الشريك</td><td style="font-weight:bold">صفة الشريك</td></tr>
+      ${partners.map(p=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td>${S.shareValue>0?'<td>'+esc(p[4])+'</td>':''}<td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`).join('')}
+      ${capTotal?`<tr><td style="font-weight:bold">الإجمالي</td><td style="font-weight:bold">${esc(capTotal)}</td>${S.shareValue>0?'<td style="font-weight:bold">'+esc(C((document.getElementById('qCntTotal')||{innerText:''}).innerText))+'</td>':''}<td style="font-weight:bold">100%</td><td></td></tr>`:''}
     </table>`;
   }
 
@@ -3656,6 +3827,9 @@ function buildSavedStateObject(){
     govIdx: S.govIdx,
     capitalValue: S.capitalValue,
     autoLast: !!S.autoLast,
+    shareValue: +S.shareValue||0,
+    hidePrices: !!S.hidePrices,
+    bilingual: !!S.bilingual,
     capTierIdx: S.capTierIdx,
     partners: S.partners.map((p,i)=>({
       name: p.name,
@@ -3838,6 +4012,9 @@ function restoreSavedState(saved){
 
   // Capital
   window.__restoring=true; setTimeout(()=>{ window.__restoring=false; try{ markAutoLast(); }catch(e){} },1500);
+  S.shareValue=+saved.shareValue||0; { const e=document.getElementById('shareValue'); if(e) e.value=S.shareValue||''; }
+  S.hidePrices=!!saved.hidePrices; { const e=document.getElementById('hidePricesChk'); if(e) e.checked=S.hidePrices; }
+  S.bilingual=!!saved.bilingual; { const e=document.getElementById('bilingualChk'); if(e) e.checked=S.bilingual; }
   if(saved.autoLast!==undefined) S.autoLast=!!saved.autoLast;
   else { const ps=(saved.partners||[]).filter(p=>!p.isExternal); const sm=ps.reduce((a,p)=>a+(+p.share||0),0); S.autoLast=!ps.length||(saved.capitalValue>0&&Math.abs(sm-saved.capitalValue)<0.01); }
   if(saved.capitalValue){
@@ -5051,9 +5228,22 @@ const SYNC_TOKEN_KEY='msalem_sync_token_v1';
 // Default shared archive for the office — every device that opens the tool syncs automatically.
 // (Saving an empty URL in the archive window turns sync off on that device.)
 const DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbztPbUrBrIlmK1hrOm_5uPCF_PU-4Wy_5cuoDODELzJDpIU2xy7ZxNTLCkDC6-PeJ1S2Q/exec';
-const DEFAULT_SYNC_TOKEN='mahmoud-salem-9XK4Q7';
+const DEFAULT_SYNC_TOKEN=''; // كلمة المزامنة مش مكتوبة في الكود — بتتكتب مرة على كل جهاز
+const OLD_LEAKED_TOKEN='mahmoud-salem-9XK4Q7'; // كلمة قديمة اتلغت
 function getSyncUrl(){ try{const v=localStorage.getItem(SYNC_URL_KEY); return v===null?DEFAULT_SYNC_URL:v;}catch(e){return DEFAULT_SYNC_URL;} }
-function getSyncToken(){ try{const v=localStorage.getItem(SYNC_TOKEN_KEY); return v===null?DEFAULT_SYNC_TOKEN:v;}catch(e){return DEFAULT_SYNC_TOKEN;} }
+function getSyncToken(){ try{const v=localStorage.getItem(SYNC_TOKEN_KEY); if(v===null||v===OLD_LEAKED_TOKEN) return DEFAULT_SYNC_TOKEN; return v;}catch(e){return DEFAULT_SYNC_TOKEN;} }
+let __askingPw=false;
+function askSyncPassword(wrong){
+  if(__askingPw||window.CLIENT_MODE) return; __askingPw=true;
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl';
+  ov.innerHTML='<div style="background:#0B1F3A;color:#fff;border:1.5px solid #C9A84C;border-radius:18px;max-width:380px;width:100%;padding:20px;text-align:center"><div style="font-size:2rem">🔐</div><h3 style="margin:6px 0;color:#E8D08A;font-size:1.05rem">كلمة سر المزامنة</h3><p style="font-size:.8rem;line-height:1.8;margin:0 0 10px;opacity:.9">'+(wrong?'الكلمة غير صحيحة أو اتغيّرت. ':'')+'اكتبي كلمة السر مرة واحدة علشان الأرشيف يتزامن على الجهاز ده.</p><input id="pwAskIn" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:none;font-size:16px;text-align:center;direction:ltr;color:#111" placeholder="••••••••"><button id="pwAskOk" style="margin-top:10px;width:100%;padding:12px;border:none;border-radius:10px;background:#16A34A;color:#fff;font-weight:800;font-family:Cairo,sans-serif;font-size:.95rem;cursor:pointer">حفظ ومزامنة</button><button id="pwAskNo" style="margin-top:6px;width:100%;padding:10px;border:none;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-family:Cairo,sans-serif;cursor:pointer">لاحقًا</button></div>';
+  document.body.appendChild(ov);
+  const done=()=>{ ov.remove(); __askingPw=false; };
+  document.getElementById('pwAskNo').onclick=done;
+  document.getElementById('pwAskOk').onclick=()=>{ const v=(document.getElementById('pwAskIn').value||'').trim(); if(!v) return; try{ localStorage.setItem(SYNC_TOKEN_KEY,v); }catch(e){} try{ _lsSet(SYNC_SINCE_KEY,''); _lsSet(SYNC_PUSHED_KEY,''); }catch(e){} done(); try{ syncNow({force:true}); }catch(e){} };
+  setTimeout(()=>{ const i=document.getElementById('pwAskIn'); if(i) i.focus(); },100);
+}
 function syncConfigured(){ return !!getSyncUrl(); }
 
 function setSyncStatus(msg,color){
@@ -5108,11 +5298,12 @@ function _lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return '
 function _lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 async function cloudPull(full){
   const url=getSyncUrl(); if(!url) return null;
+  if(!getSyncToken()){ askSyncPassword(false); throw new Error('unauthorized'); }
   const since=full?'':_lsGet(SYNC_SINCE_KEY);
   const q=url+(url.indexOf('?')>=0?'&':'?')+'token='+encodeURIComponent(getSyncToken())+(since?('&since='+encodeURIComponent(since)):'')+'&_='+Date.now();
   const res=await fetch(q,{method:'GET',redirect:'follow'});
   const data=await res.json();
-  if(data && data.error) throw new Error(data.error); // e.g. wrong password
+  if(data && data.error){ if(data.error==='unauthorized') askSyncPassword(true); throw new Error(data.error); } // e.g. wrong password
   const arr=Array.isArray(data)?data:(data.companies||[]);
   if(data&&data.serverTime) _lsSet(SYNC_SINCE_KEY,String(Math.max(0,(+data.serverTime)-2000)));
   const sr=arr.find(r=>r&&r.id===ACT_STORE_ID); if(sr) applyRemoteActStore(sr);
@@ -5121,13 +5312,14 @@ async function cloudPull(full){
 }
 async function cloudPush(list,full){
   const url=getSyncUrl(); if(!url) return;
+  if(!getSyncToken()){ askSyncPassword(false); throw new Error('unauthorized'); }
   const _t0=new Date().toISOString(), _since=full?'':_lsGet(SYNC_PUSHED_KEY);
   const _tm=r=>new Date(r.updatedAt||r.createdAt||0).toISOString();
   if(_since) list=list.filter(r=>_tm(r)>_since);
   // text/plain keeps it a "simple request" (no CORS preflight, which Apps Script can't answer)
   const res=await fetch(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:getSyncToken(),companies:(function(){const have=new Set(list.map(r=>r.id));const tb=loadArchiveRaw().filter(r=>r.deleted&&!have.has(r.id)&&(!_since||_tm(r)>_since));const all=list.concat(tb);const sr=actStoreRecord(), tr=treasRecord();return all.concat(sr?[sr]:[]).concat(tr?[tr]:[]);})()})});
   const d=await res.json().catch(()=>({}));
-  if(d && d.error) throw new Error(d.error);
+  if(d && d.error){ if(d.error==='unauthorized') askSyncPassword(true); throw new Error(d.error); }
   _lsSet(SYNC_PUSHED_KEY,_t0);
 }
 let __syncing=false, __syncAgain=false, __bgT=null;
@@ -5601,7 +5793,7 @@ if(syncConfigured()) setTimeout(()=>syncNow({silent:true}), 400);
 </script>
 <script id="pwaUpdater">
 /* تحديث تلقائي لنسخة الموقع (الأيفون/PWA): بيقارن رقم الإصدار بالسيرفر وبيعرض زرار تحديث */
-const APP_BUILD='20261119215714';
+const APP_BUILD='20261209183048';
 function appUpdateNow(){
   const go=()=>{ try{ location.replace(location.pathname+'?v='+Date.now()); }catch(e){ location.reload(); } };
   Promise.resolve().then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[])
