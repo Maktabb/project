@@ -1016,8 +1016,10 @@ html[data-mode=dark] .ap-dlg .row button.ok{background:#16A34A}
   .arch-set{margin:6px 12px 14px}
   .theme-pop{left:10px}
 }
-.en-line{display:block;direction:ltr;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:.84em;font-weight:400;color:#555;margin-top:2px;line-height:1.45}
-th .en-line,.q-hero .en-line{color:inherit;opacity:.85}
+.en-line{display:block;direction:ltr;unicode-bidi:isolate;font-family:inherit;font-size:.8em;font-weight:500;font-style:normal;color:inherit;opacity:.68;margin-top:1px;line-height:1.35;letter-spacing:.1px;white-space:normal}
+th .en-line{font-weight:600;opacity:.8;font-size:.78em}
+.q-hero-title .en-line,.q-hero-name .en-line{font-size:.62em;opacity:.75;margin-top:2px}
+.is-bi .p-table td,.is-bi .p-table th{vertical-align:top}
 </style>
 <style id="iosSkin">
 /* ===== iOS-inspired skin: squircle icons, glass bars, segmented tabs, grouped cards ===== */
@@ -2768,6 +2770,7 @@ function applyBilingual(noQueue){
     for(const c of el.children){ if(_BLK.indexOf(c.tagName)>=0) return; }
     let own=''; el.childNodes.forEach(n=>{ if(n.nodeType===3) own+=n.nodeValue; else if(n.nodeType===1&&n.tagName!=='BR') own+=n.textContent; });
     if(!_AR.test(own)) return;
+    if(el.children.length){ const dsp=getComputedStyle(el).display; if(dsp.indexOf('flex')>=0||dsp.indexOf('grid')>=0){ let loose=''; el.childNodes.forEach(n=>{ if(n.nodeType===3) loose+=n.nodeValue; }); if(!_AR.test(loose)) return; } }
     // skip invisible
     let v=el; while(v&&v!==paper){ if(v.style&&v.style.display==='none') return; v=v.parentElement; }
     leaves.push(el);
@@ -2777,12 +2780,19 @@ function applyBilingual(noQueue){
   top.forEach(el=>{
     const txt=el.textContent.replace(/\s+/g,' ').trim();
     let en;
-    if(el.matches(nameSel)) en=enLookup(txt,'name');
+    if(el.matches('#qNameAr')) en=''; // الاسم الإنجليزي ظاهر في السطر اللي تحته
+    else if(el.matches(nameSel)) en=enLookup(txt,'name');
     else en=enLookup(txt);
     if(en===null){ en=undefined; if(!noQueue && txt.length<=900) _enQueue.add(txt); }
     if(!en) return;
     en=_curEn(en);
     const d=document.createElement('span'); d.className='en-line'; d.dir='ltr'; d.textContent=en;
+    // نفس محاذاة العربي: يمين ↔ يمين، وسط ↔ وسط
+    const cs=getComputedStyle(el); let ta=cs.textAlign;
+    if(ta==='start'||ta==='-webkit-auto'||ta==='auto') ta=(cs.direction==='rtl')?'right':'left';
+    else if(ta==='end') ta=(cs.direction==='rtl')?'left':'right';
+    if(cs.display.indexOf('flex')>=0){ const jc=cs.justifyContent; ta=(jc==='center')?'center':(cs.direction==='rtl'?(jc==='flex-end'||jc==='end'?'left':'right'):ta); }
+    d.style.textAlign=ta;
     el.appendChild(d);
   });
   if(!noQueue && _enQueue.size) _enRun();
@@ -5793,7 +5803,7 @@ if(syncConfigured()) setTimeout(()=>syncNow({silent:true}), 400);
 </script>
 <script id="pwaUpdater">
 /* تحديث تلقائي لنسخة الموقع (الأيفون/PWA): بيقارن رقم الإصدار بالسيرفر وبيعرض زرار تحديث */
-const APP_BUILD='20261209183048';
+const APP_BUILD='20261209185201';
 function appUpdateNow(){
   const go=()=>{ try{ location.replace(location.pathname+'?v='+Date.now()); }catch(e){ location.reload(); } };
   Promise.resolve().then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[])
