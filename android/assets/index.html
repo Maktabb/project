@@ -1008,10 +1008,16 @@ html[data-mode=dark] .ap-dlg .row button.ok{background:#16A34A}
   .arch-set{margin:6px 12px 14px}
   .theme-pop{left:10px}
 }
-.en-line{display:block;direction:ltr;unicode-bidi:isolate;font-family:inherit;font-size:.8em;font-weight:500;font-style:normal;color:inherit;opacity:.68;margin-top:1px;line-height:1.35;letter-spacing:.1px;white-space:normal}
-th .en-line{font-weight:600;opacity:.8;font-size:.78em}
-.q-hero-title .en-line,.q-hero-name .en-line{font-size:.62em;opacity:.75;margin-top:2px}
-.is-bi .p-table td,.is-bi .p-table th{vertical-align:top}
+.en-line{display:inline-block;max-width:100%;direction:ltr;unicode-bidi:isolate;text-align:left;font-family:inherit;font-size:1em;font-weight:inherit;line-height:inherit;color:inherit;opacity:.78;margin-right:.6em;padding-right:.6em;border-right:1px solid rgba(128,128,128,.5);vertical-align:baseline}
+.en-line.wrapped{display:block;margin:2px 0 0;padding:0;border:0}
+.is-en .ar-part{display:none!important}
+.is-en .en-line{display:inline;opacity:1;margin:0;padding:0;border:0}
+#quotePaper.is-en ul,#quotePaper.is-en ol{padding-left:20px!important;padding-right:0!important}
+#quotePaper.is-en td,#quotePaper.is-en th{text-align:left}
+#quotePaper.is-bi .q-lbl{min-width:min(280px,46%);padding-left:14px}
+#quotePaper.is-en .q-sec,#quotePaper.is-en .qh-metawrap,#quotePaper.is-en th{text-align:left!important}
+#quotePaper.is-en .qh-left{text-align:right}
+#quotePaper.is-en,#quotePaper.is-en *{letter-spacing:normal}
 </style>
 <style id="iosSkin">
 /* ===== iOS-inspired skin: squircle icons, glass bars, segmented tabs, grouped cards ===== */
@@ -1443,7 +1449,8 @@ setTimeout(go,14000);
   <!-- خيارات المخرجات (آخر النموذج) -->
   <div class="sec-lbl">⚙️ خيارات المخرجات</div>
   <label class="chk-row" style="margin:6px 0"><input type="checkbox" id="hidePricesChk" onchange="S.hidePrices=this.checked;recalc()"> 🚫 إخفاء الأسعار — إرسال البيان بدون أسعار (عرض فني)</label>
-  <label class="chk-row" style="margin:6px 0"><input type="checkbox" id="bilingualChk" onchange="onBilingualToggle(this.checked)"> 🌐 إخراج البيان بالعربية + الإنجليزية (اكتبي بالعربي والترجمة تلقائية)</label>
+  <label class="chk-row" id="outLangRow" style="margin:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">🌐 لغة البيان:
+    <select id="outLang" onchange="onLangChange(this.value)" style="flex:1;min-width:150px"><option value="ar">عربي فقط</option><option value="bi">عربي + إنجليزي</option><option value="en">إنجليزي فقط</option></select></label>
   <div id="bilingualHint" style="display:none;font-size:.72rem;opacity:.75;line-height:1.7;margin:2px 0 8px">الترجمة بتتم تلقائي: العبارات الثابتة جاهزة، والنصوص المكتوبة (نشاط/ملاحظات/أسماء) بتتترجم أونلاين لو في إنترنت. راجعي الترجمة قبل الإرسال. <span id="bilingualStatus"></span></div>
 
   <!-- مراجعة / تعديل المستندات المسلّمة للعميل -->
@@ -1485,7 +1492,7 @@ setTimeout(go,14000);
     <div id="quotePaper">
       <!-- HEADER -->
       <div class="qh" style="background:white;border-bottom:2px solid var(--pp-band,#D1D5DB);display:flex;justify-content:space-between;align-items:center;padding:20px 36px">
-        <div style="text-align:right">
+        <div class="qh-metawrap" style="text-align:right">
           <div class="qh-meta" style="color:#4B5563">تاريخ العرض: <strong id="qDate" style="color:#111"></strong></div>
           <div class="qh-meta" style="color:#4B5563">صالح لمدة: <strong id="qValid" style="color:#111">30 يومًا</strong></div>
           <div class="qh-meta" style="color:#4B5563">📞 <strong style="color:#111">01222203004</strong></div>
@@ -1537,7 +1544,7 @@ setTimeout(go,14000);
             <td style="font-weight:800">الإجمالي</td>
             <td id="qCapTotal" style="font-weight:800"></td>
             <td class="q-cnt-col" id="qCntTotal" style="font-weight:800"></td>
-            <td style="font-weight:800">%100</td>
+            <td style="font-weight:800">100%</td>
             <td></td>
           </tr>
         </table>
@@ -2670,7 +2677,7 @@ function shareCheckConfirm(){
 const EN_CACHE_KEY='msalem_en_cache_v1';
 let _enCache={}; try{ _enCache=JSON.parse(localStorage.getItem(EN_CACHE_KEY)||'{}')||{}; }catch(e){}
 function _enSave(){ try{ const k=Object.keys(_enCache); if(k.length>600) k.slice(0,k.length-600).forEach(x=>delete _enCache[x]); localStorage.setItem(EN_CACHE_KEY,JSON.stringify(_enCache)); }catch(e){} }
-const EN_DICT=/*EN_DICT_START*/{"مشروع تأسيس": "Company Formation Project", "مشروع تأسيس — عرض فني": "Company Formation Project — Technical Offer", "الاسم التجاري وبيانات العميل": "Company Name & Client Details", "الاسم بالعربية": "Name in Arabic", "الاسم بالإنجليزية": "Name in English", "العميل": "Client", "هاتف التواصل": "Contact phone", "البريد الإلكتروني": "Email", "المحافظة": "Governorate", "رأس المال وتوزيع الحصص": "Capital & Share Distribution", "اسم الشريك": "Partner name", "حصة الشريك": "Partner's share value", "عدد الحصص": "Number of shares", "نسبة الشريك": "Ownership %", "صفة الشريك": "Capacity", "الإجمالي": "Total", "مدير وشريك": "Manager & partner", "شريك": "Partner", "صلاحيات المديرين في السجل التجاري": "Managers' Powers in the Commercial Register", "نشاط الشركة": "Company Activity", "لم يُحدد بعد": "Not specified yet", "العنوان": "Address", "المستندات المسلّمة للعميل بعد التأسيس": "Documents Delivered to the Client after Formation", "البيان": "Description", "ملاحظات": "Notes", "مستخرج من السجل التجاري": "Commercial register extract", "البطاقة الضريبية": "Tax card", "صورة ضوئية من عقد التأسيس": "Copy of the articles of association", "أصل طلب القيد في السجل التجاري": "Original commercial register registration application", "سجل المستفيدين [خاص بالسجل التجاري]": "Beneficial owners register [Commercial Register]", "مستندات مطلوبة من العميل": "Documents Required from the Client", "المستند": "Document", "اشتراطات التأسيس": "Formation Requirements", "⚠️ شروط مؤسس الشركة: ألا يكون يعمل بالحكومة، ولا يمارس مهنة المحاماة، وأن يكون سنه فوق 21 عامًا.": "⚠️ Founder conditions: must not be a government employee, must not practise law, and must be over 21 years of age.", "شركة الشخص الواحد: إيداع بنكي لكامل رأس المال قبل تأسيس الشركة.": "One-person company: the full capital must be deposited in a bank before the company is formed.", "العرض المالي": "Financial Offer", "البند": "Item", "التكلفة": "Cost", "الرسوم الأساسية للتأسيس": "Basic formation fees", "إجمالي التكلفة": "Total cost", "📌 الأسعار شاملة رسوم المكتب والجهات الحكومية — قد تستلزم بعض الأنشطة متطلبات إضافية يتم إبلاغك بها.": "📌 Prices include the office fees and government fees — some activities may require additional requirements, which we will notify you of.", "⏱ مدة التأسيس العادية من شهر إلى شهر ونصف تقريبًا من تاريخ توقيع العقد وسداد التكلفة.": "⏱ Normal formation time is approximately one to one and a half months from the contract signing and payment of the cost.", "خدمات اختيارية مقترحة بعد التأسيس": "Optional Services Suggested after Formation", "الخدمة": "Service", "السعر": "Price", "💡 هذه خدمات اختيارية يمكن طلبها بعد إتمام التأسيس، وأسعارها غير مضمومة إلى إجمالي العرض أعلاه.": "💡 These are optional services that can be requested after formation is complete; their prices are not included in the total offer above.", "نظام سداد الدفعات": "Payment Schedule", "المبلغ": "Amount", "إجمالي الدفعات": "Total payments", "© 2026 مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "© 2026 Mahmoud Salem Office for Accounting, Auditing & Company Formation", "مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "Mahmoud Salem Office for Accounting, Auditing & Company Formation", "📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "📞 01222203004 📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📞 01222203004  📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "تسجيل منظومة الفواتير الإلكترونية": "E-invoicing system registration", "التسجيل في ضريبة القيمة المضافة": "VAT registration", "فتح ملف تأمينات اجتماعية": "Social insurance file opening", "تسجيل اتحاد مقاولين التشييد والبناء": "Construction contractors union registration", "بطاقة تصديرية": "Export card", "بطاقة استيرادية": "Import card", "تسجيل علامة تجارية": "Trademark registration", "فتح حساب بنكي": "Bank account opening", "خدمة VIP لتأسيس الشركة": "VIP company formation service", "إقرار الدخل السنوي": "Annual income tax return", "إقرارات القيمة المضافة": "VAT returns", "أتعاب تعديل السجل التجاري": "Commercial register amendment fees", "أتعاب تعديل البطاقة الضريبية": "Tax card amendment fees", "قانون 159 — شركات الأموال": "Law 159 — Joint-stock & limited companies", "قانون 72 — الاستثمار": "Law 72 — Investment", "القاهرة": "Cairo", "الجيزة": "Giza", "الإسكندرية": "Alexandria", "الدقهلية": "Dakahlia", "الشرقية": "Sharqia", "القليوبية": "Qalyubia", "كفر الشيخ": "Kafr El-Sheikh", "الغربية": "Gharbia", "المنوفية": "Monufia", "البحيرة": "Beheira", "دمياط": "Damietta", "بورسعيد": "Port Said", "الإسماعيلية": "Ismailia", "السويس": "Suez", "الفيوم": "Fayoum", "شمال سيناء": "North Sinai", "جنوب سيناء": "South Sinai", "بني سويف": "Beni Suef", "المنيا": "Minya", "أسيوط": "Assiut", "سوهاج": "Sohag", "قنا": "Qena", "الأقصر": "Luxor", "أسوان": "Aswan", "البحر الأحمر": "Red Sea", "الوادي الجديد": "New Valley", "مطروح": "Matrouh"}/*EN_DICT_END*/;
+const EN_DICT=/*EN_DICT_START*/{"مشروع تأسيس": "Company Formation Project", "مشروع تأسيس — عرض فني": "Company Formation Project — Technical Offer", "الاسم التجاري وبيانات العميل": "Company Name & Client Details", "الاسم بالعربية": "Name in Arabic", "الاسم بالإنجليزية": "Name in English", "العميل": "Client", "هاتف التواصل": "Contact phone", "البريد الإلكتروني": "Email", "المحافظة": "Governorate", "رأس المال وتوزيع الحصص": "Capital & Share Distribution", "اسم الشريك": "Partner name", "حصة الشريك": "Partner's share value", "عدد الحصص": "Number of shares", "نسبة الشريك": "Ownership %", "صفة الشريك": "Capacity", "الإجمالي": "Total", "مدير وشريك": "Manager & partner", "شريك": "Partner", "صلاحيات المديرين في السجل التجاري": "Managers' Powers in the Commercial Register", "نشاط الشركة": "Company Activity", "لم يُحدد بعد": "Not specified yet", "العنوان": "Address", "المستندات المسلّمة للعميل بعد التأسيس": "Documents Delivered to the Client after Formation", "البيان": "Description", "ملاحظات": "Notes", "مستخرج من السجل التجاري": "Commercial register extract", "البطاقة الضريبية": "Tax card", "صورة ضوئية من عقد التأسيس": "Copy of the articles of association", "أصل طلب القيد في السجل التجاري": "Original commercial register registration application", "سجل المستفيدين [خاص بالسجل التجاري]": "Beneficial owners register [Commercial Register]", "مستندات مطلوبة من العميل": "Documents Required from the Client", "المستند": "Document", "اشتراطات التأسيس": "Formation Requirements", "⚠️ شروط مؤسس الشركة: ألا يكون يعمل بالحكومة، ولا يمارس مهنة المحاماة، وأن يكون سنه فوق 21 عامًا.": "⚠️ Founder conditions: must not be a government employee, must not practise law, and must be over 21 years of age.", "شركة الشخص الواحد: إيداع بنكي لكامل رأس المال قبل تأسيس الشركة.": "One-person company: the full capital must be deposited in a bank before the company is formed.", "العرض المالي": "Financial Offer", "البند": "Item", "التكلفة": "Cost", "الرسوم الأساسية للتأسيس": "Basic formation fees", "إجمالي التكلفة": "Total cost", "📌 الأسعار شاملة رسوم المكتب والجهات الحكومية — قد تستلزم بعض الأنشطة متطلبات إضافية يتم إبلاغك بها.": "📌 Prices include the office fees and government fees — some activities may require additional requirements, which we will notify you of.", "⏱ مدة التأسيس العادية من شهر إلى شهر ونصف تقريبًا من تاريخ توقيع العقد وسداد التكلفة.": "⏱ Normal formation time is approximately one to one and a half months from the contract signing and payment of the cost.", "خدمات اختيارية مقترحة بعد التأسيس": "Optional Services Suggested after Formation", "الخدمة": "Service", "السعر": "Price", "💡 هذه خدمات اختيارية يمكن طلبها بعد إتمام التأسيس، وأسعارها غير مضمومة إلى إجمالي العرض أعلاه.": "💡 These are optional services that can be requested after formation is complete; their prices are not included in the total offer above.", "نظام سداد الدفعات": "Payment Schedule", "المبلغ": "Amount", "إجمالي الدفعات": "Total payments", "© 2026 مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "© 2026 Mahmoud Salem Office for Accounting, Auditing & Company Formation", "مكتب محمود سالم للمحاسبة والمراجعة وتأسيس الشركات": "Mahmoud Salem Office for Accounting, Auditing & Company Formation", "📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "📞 01222203004 📍 أبراج بيت العز ٢ برج أ الدور الأول مكتب ١٠٣ - ميدان المطرية- القاهرة": "📞 01222203004  📍 Beit El-Ezz Towers 2, Tower A, 1st Floor, Office 103 – El-Matareya Square, Cairo", "تسجيل منظومة الفواتير الإلكترونية": "E-invoicing system registration", "التسجيل في ضريبة القيمة المضافة": "VAT registration", "فتح ملف تأمينات اجتماعية": "Social insurance file opening", "تسجيل اتحاد مقاولين التشييد والبناء": "Construction contractors union registration", "بطاقة تصديرية": "Export card", "بطاقة استيرادية": "Import card", "تسجيل علامة تجارية": "Trademark registration", "فتح حساب بنكي": "Bank account opening", "خدمة VIP لتأسيس الشركة": "VIP company formation service", "إقرار الدخل السنوي": "Annual income tax return", "إقرارات القيمة المضافة": "VAT returns", "أتعاب تعديل السجل التجاري": "Commercial register amendment fees", "أتعاب تعديل البطاقة الضريبية": "Tax card amendment fees", "قانون 159 — شركات الأموال": "Law 159 — Joint-stock & limited companies", "قانون 72 — الاستثمار": "Law 72 — Investment", "القاهرة": "Cairo", "الجيزة": "Giza", "الإسكندرية": "Alexandria", "الدقهلية": "Dakahlia", "الشرقية": "Sharqia", "القليوبية": "Qalyubia", "كفر الشيخ": "Kafr El-Sheikh", "الغربية": "Gharbia", "المنوفية": "Monufia", "البحيرة": "Beheira", "دمياط": "Damietta", "بورسعيد": "Port Said", "الإسماعيلية": "Ismailia", "السويس": "Suez", "الفيوم": "Fayoum", "شمال سيناء": "North Sinai", "جنوب سيناء": "South Sinai", "بني سويف": "Beni Suef", "المنيا": "Minya", "أسيوط": "Assiut", "سوهاج": "Sohag", "قنا": "Qena", "الأقصر": "Luxor", "أسوان": "Aswan", "البحر الأحمر": "Red Sea", "الوادي الجديد": "New Valley", "مطروح": "Matrouh", "شروط مؤسس الشركة: ألا يكون يعمل بالحكومة، ولا يمارس مهنة المحاماة، وأن يكون سنه فوق 21 عامًا.": "Founder conditions: must not be a government employee, must not practise law, and must be over 21 years of age.", "مستند": "Document"}/*EN_DICT_END*/;
 const _AR=/[؀-ۿ]/;
 const _TR={'ا':'a','أ':'a','إ':'e','آ':'a','ب':'b','ت':'t','ث':'th','ج':'g','ح':'h','خ':'kh','د':'d','ذ':'z','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ئ':'e','ؤ':'o','ء':'','ـ':''};
 const _NAMES={'محمد':'Mohamed','احمد':'Ahmed','أحمد':'Ahmed','محمود':'Mahmoud','مصطفى':'Mostafa','علي':'Ali','عبد':'Abdel','عبدالله':'Abdullah','عبدالرحمن':'Abdelrahman','عبدالعزيز':'Abdelaziz','ابراهيم':'Ibrahim','إبراهيم':'Ibrahim','اسماعيل':'Ismail','إسماعيل':'Ismail','خالد':'Khaled','حسن':'Hassan','حسين':'Hussein','عمر':'Omar','يوسف':'Youssef','طارق':'Tarek','سعيد':'Said','سامي':'Samy','سالم':'Salem','سيد':'Sayed','السيد':'El-Sayed','هاني':'Hany','ياسر':'Yasser','كريم':'Karim','عادل':'Adel','ماجد':'Maged','نور':'Nour','نورا':'Noura','نهى':'Noha','منى':'Mona','هدى':'Hoda','سارة':'Sara','ساره':'Sara','فاطمة':'Fatma','مريم':'Mariam','عائشة':'Aisha','زينب':'Zeinab','شيماء':'Shaimaa','دينا':'Dina','رنا':'Rana','هبة':'Heba','أمل':'Amal','امل':'Amal','ايمان':'Eman','إيمان':'Eman','عمرو':'Amr','السعيد':'El-Saeed','الشيخ':'El-Sheikh','النجار':'El-Naggar','الجمل':'El-Gamal','الشريف':'El-Sherif','ابو':'Abou','أبو':'Abou','بن':'Ben','ابن':'Ibn'};
@@ -2742,50 +2749,64 @@ async function _enRun(){
   if(st) st.textContent=failed?'⚠️ تعذّرت ترجمة '+failed+' نص (تأكدي من الإنترنت) — اكتبي الإنجليزي يدويًا لو لزم':'✓ تمت الترجمة';
   try{ applyBilingual(true); }catch(e){}
 }
-function onBilingualToggle(on){
-  S.bilingual=!!on;
-  const h=document.getElementById('bilingualHint'); if(h) h.style.display=on?'block':'none';
+function curLang(){ return S.lang||(S.bilingual?'bi':'ar'); }
+function onLangChange(v){
+  S.lang=(v==='bi'||v==='en')?v:'ar'; S.bilingual=S.lang!=='ar';
   recalc();
 }
+function onBilingualToggle(on){ onLangChange(on?'bi':'ar'); }
 const _BLK='DIV,P,TABLE,UL,OL,LI,TR,TD,TH,SECTION,H1,H2,H3,H4,TBODY,THEAD';
+function _langReset(paper){
+  paper.querySelectorAll('.en-line').forEach(e=>e.remove());
+  paper.querySelectorAll('.ar-part').forEach(w=>{ const p=w.parentNode; if(!p) return; while(w.firstChild) p.insertBefore(w.firstChild,w); w.remove(); });
+}
 function applyBilingual(noQueue){
   const paper=document.getElementById('quotePaper'); if(!paper) return;
-  paper.querySelectorAll('.en-line').forEach(e=>e.remove());
-  paper.classList.toggle('is-bi',!!S.bilingual);
-  const h=document.getElementById('bilingualHint'); if(h) h.style.display=S.bilingual?'block':'none';
-  if(!S.bilingual) return;
+  _langReset(paper);
+  const L=curLang();
+  paper.classList.toggle('is-bi',L==='bi'); paper.classList.toggle('is-en',L==='en');
+  paper.setAttribute('dir',L==='en'?'ltr':'rtl'); paper.setAttribute('lang',L==='en'?'en':'ar');
+  const sel=document.getElementById('outLang'); if(sel&&sel.value!==L) sel.value=L;
+  const h=document.getElementById('bilingualHint'); if(h) h.style.display=L!=='ar'?'block':'none';
+  if(L==='ar') return;
   const leaves=[];
   paper.querySelectorAll('*').forEach(el=>{
-    if(el.classList.contains('en-line')||el.tagName==='SCRIPT'||el.tagName==='STYLE') return;
-    if(el.closest('.en-line')) return;
+    if(el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='IMG'||el.tagName==='svg') return;
     if(!_AR.test(el.textContent)) return;
     for(const c of el.children){ if(_BLK.indexOf(c.tagName)>=0) return; }
     let own=''; el.childNodes.forEach(n=>{ if(n.nodeType===3) own+=n.nodeValue; else if(n.nodeType===1&&n.tagName!=='BR') own+=n.textContent; });
     if(!_AR.test(own)) return;
     if(el.children.length){ const dsp=getComputedStyle(el).display; if(dsp.indexOf('flex')>=0||dsp.indexOf('grid')>=0){ let loose=''; el.childNodes.forEach(n=>{ if(n.nodeType===3) loose+=n.nodeValue; }); if(!_AR.test(loose)) return; } }
-    // skip invisible
     let v=el; while(v&&v!==paper){ if(v.style&&v.style.display==='none') return; v=v.parentElement; }
     leaves.push(el);
   });
   const nameSel='#qClient, #qPartnersBody td:first-child';
   const top=leaves.filter(el=>!leaves.some(o=>o!==el&&o.contains(el)));
+  const made=[];
   top.forEach(el=>{
     const txt=el.textContent.replace(/\s+/g,' ').trim();
     let en;
-    if(el.matches('#qNameAr')) en=''; // الاسم الإنجليزي ظاهر في السطر اللي تحته
+    if(el.matches('#qNameAr')) en=(L==='en'?'':''); // الاسم بالعربي يفضل زي ما هو
     else if(el.matches(nameSel)) en=enLookup(txt,'name');
     else en=enLookup(txt);
     if(en===null){ en=undefined; if(!noQueue && txt.length<=900) _enQueue.add(txt); }
     if(!en) return;
     en=_curEn(en);
-    const d=document.createElement('span'); d.className='en-line'; d.dir='ltr'; d.textContent=en;
-    // نفس محاذاة العربي: يمين ↔ يمين، وسط ↔ وسط
-    const cs=getComputedStyle(el); let ta=cs.textAlign;
-    if(ta==='start'||ta==='-webkit-auto'||ta==='auto') ta=(cs.direction==='rtl')?'right':'left';
-    else if(ta==='end') ta=(cs.direction==='rtl')?'left':'right';
-    if(cs.display.indexOf('flex')>=0){ const jc=cs.justifyContent; ta=(jc==='center')?'center':(cs.direction==='rtl'?(jc==='flex-end'||jc==='end'?'left':'right'):ta); }
-    d.style.textAlign=ta;
-    el.appendChild(d);
+    // العربي جوه غلاف (من غير ما نكسر العناصر اللي جواه) + الإنجليزي بعده
+    const w=document.createElement('span'); w.className='ar-part';
+    while(el.firstChild) w.appendChild(el.firstChild);
+    el.appendChild(w);
+    const d=document.createElement('span'); d.className='en-line'; d.dir='ltr'; d.lang='en'; d.textContent=en;
+    el.appendChild(d); made.push([el,w,d]);
+  });
+  // ثنائي اللغة: في نفس السطر لو المساحة تسمح، وإلا سطر لوحده من الشمال لليمين
+  if(L==='bi') made.forEach(([el,w,d])=>{
+    const rw=w.getBoundingClientRect(), rd=d.getBoundingClientRect();
+    const re=el.getBoundingClientRect();
+    if(rd.height && (rd.top>=rw.bottom-2 || rd.left<re.left-1 || el.scrollWidth>el.clientWidth+1)){
+      d.classList.add('wrapped');
+      const ta=getComputedStyle(el).textAlign; if(ta==='center') d.style.textAlign='center';
+    }
   });
   if(!noQueue && _enQueue.size) _enRun();
 }
@@ -3474,7 +3495,11 @@ p{margin:4pt 0}
 }
 
 function doWord(){
-  const html = buildWordHTML();
+  let html = buildWordHTML();
+  if(html && curLang()==='en'){
+    Object.keys(EN_DICT).sort((x,y)=>y.length-x.length).forEach(k=>{ html=html.split(escapeHtml(k)).join(escapeHtml(EN_DICT[k])); });
+    html=html.replace(/تاريخ العرض:/g,'Quotation date:').replace(/dir="rtl"/g,'dir="ltr"').replace(/direction:rtl/g,'direction:ltr');
+  }
   if(!html){alert('الرجاء إدخال بيانات أولاً');return;}
   const fname = (S.nameAr||'شركة').replace(/\s+/g,'_');
 
@@ -3831,7 +3856,8 @@ function buildSavedStateObject(){
     autoLast: !!S.autoLast,
     shareValue: +S.shareValue||0,
     hidePrices: !!S.hidePrices,
-    bilingual: !!S.bilingual,
+    bilingual: curLang()!=='ar',
+    lang: curLang(),
     capTierIdx: S.capTierIdx,
     partners: S.partners.map((p,i)=>({
       name: p.name,
@@ -4016,7 +4042,7 @@ function restoreSavedState(saved){
   window.__restoring=true; setTimeout(()=>{ window.__restoring=false; try{ markAutoLast(); }catch(e){} },1500);
   S.shareValue=+saved.shareValue||0; { const e=document.getElementById('shareValue'); if(e) e.value=S.shareValue||''; }
   S.hidePrices=!!saved.hidePrices; { const e=document.getElementById('hidePricesChk'); if(e) e.checked=S.hidePrices; }
-  S.bilingual=!!saved.bilingual; { const e=document.getElementById('bilingualChk'); if(e) e.checked=S.bilingual; }
+  S.lang=saved.lang||(saved.bilingual?'bi':'ar'); S.bilingual=S.lang!=='ar'; { const e=document.getElementById('outLang'); if(e) e.value=S.lang; }
   if(saved.autoLast!==undefined) S.autoLast=!!saved.autoLast;
   else { const ps=(saved.partners||[]).filter(p=>!p.isExternal); const sm=ps.reduce((a,p)=>a+(+p.share||0),0); S.autoLast=!ps.length||(saved.capitalValue>0&&Math.abs(sm-saved.capitalValue)<0.01); }
   if(saved.capitalValue){
