@@ -1036,6 +1036,18 @@ html[data-mode=dark] .ap-dlg .row button.ok{background:#16A34A}
 #quotePaper.is-en .q-sec,#quotePaper.is-en .qh-metawrap,#quotePaper.is-en th{text-align:left!important}
 #quotePaper.is-en .qh-left{text-align:right}
 #quotePaper.is-en,#quotePaper.is-en *{letter-spacing:normal}
+#netPill{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4500;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);padding:6px 12px 6px 10px;border-radius:100px;font-family:'Cairo',sans-serif;font-size:.74rem;font-weight:700;direction:rtl;cursor:pointer;user-select:none;background:rgba(255,255,255,.96);color:#1F2937;border:1.5px solid #D1D5DB;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:all .25s}
+#netPill .np-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:#9CA3AF}
+#netPill .np-sub{font-weight:500;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#netPill.np-ok{border-color:#86EFAC}#netPill.np-ok .np-dot{background:#16A34A}
+#netPill.np-sync{border-color:#FCD34D}#netPill.np-sync .np-dot{background:#F59E0B;animation:npPulse 1s infinite}
+#netPill.np-pend{border-color:#FDBA74}#netPill.np-pend .np-dot{background:#EA580C}
+#netPill.np-off{border-color:#FCA5A5;background:#FEF2F2}#netPill.np-off .np-dot{background:#DC2626}
+#netPill.np-err{border-color:#FCA5A5}#netPill.np-err .np-dot{background:#DC2626}
+#netPill.np-mini .np-sub{display:none}
+@keyframes npPulse{50%{opacity:.35}}
+@media screen and (max-width:1100px),screen and (hover:none) and (pointer:coarse){#netPill{bottom:calc(74px + env(safe-area-inset-bottom));font-size:.7rem}}
+@media print{#netPill{display:none!important}}
 </style>
 <style id="iosSkin">
 /* ===== iOS-inspired skin: squircle icons, glass bars, segmented tabs, grouped cards ===== */
@@ -4346,6 +4358,7 @@ function persistArchive(list){
     const tombs=loadArchiveRaw().filter(r=>r.deleted&&!have.has(r.id));
     localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list.concat(tombs)));
     updateArchiveBadge();
+    try{ setTimeout(updateNetPill,50); }catch(e){}
     return true;
   }catch(e){
     alert('تعذّر الحفظ — قد تكون مساحة المتصفح ممتلئة.');
@@ -5288,7 +5301,49 @@ function syncConfigured(){ return !!getSyncUrl(); }
 function setSyncStatus(msg,color){
   const el=document.getElementById('syncStatus');
   if(el){ el.textContent=msg||''; el.style.color=color||'#6B7280'; }
+  try{ const m=String(msg||'');
+  if(/^🔄/.test(m)) __netState='sync';
+  else if(/^✓/.test(m)) { __netState='ok'; __netErr=''; }
+  else if(/^⚠️/.test(m)) { __netState='err'; __netErr=m.replace(/^⚠️\s*/,''); }
+  updateNetPill(); }catch(e){}
 }
+/* ── 🚦 رسالة حالة الاتصال والمزامنة ── */
+var __netState='', __netErr='';
+function _pendingCount(){
+  const since=_lsGet(SYNC_PUSHED_KEY); if(!since) return -1;
+  const t=r=>new Date(r.updatedAt||r.createdAt||0).toISOString();
+  let n=0; try{ loadArchiveRaw().forEach(r=>{ if(!r.intake&&t(r)>since) n++; }); }catch(e){}
+  try{ const a=loadActStore(); if(a.updatedAt&&a.updatedAt>since) n++; }catch(e){}
+  try{ const b=loadTreasStore(); if(b.updatedAt&&b.updatedAt>since) n++; }catch(e){}
+  return n;
+}
+function updateNetPill(){ try{ _updateNetPill(); }catch(e){} }
+function _updateNetPill(){
+  if(window.CLIENT_MODE) return;
+  let el=document.getElementById('netPill');
+  if(!el){ if(!document.body) return; el=document.createElement('div'); el.id='netPill'; el.innerHTML='<span class="np-dot"></span><span class="np-txt"></span><span class="np-sub"></span>';
+    el.onclick=()=>{ if(!navigator.onLine){ updateNetPill(); return; } if(!getSyncToken()){ askSyncPassword(false); return; } syncNow(); };
+    document.body.appendChild(el); }
+  let cls='', txt='', sub='';
+  const last=+_lsGet(SYNC_LAST_KEY)||0;
+  const lastTxt=last?new Date(last).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'';
+  const pend=_pendingCount();
+  if(!syncConfigured()){ cls='np-err'; txt='المزامنة مش مفعّلة'; sub='على الجهاز ده'; }
+  else if(!navigator.onLine){ cls='np-off'; txt='غير متصل بالإنترنت'; sub=pend>0?('· '+pend+' تعديل محفوظ على الجهاز وهيتزامن لما النت يرجع'):'· شغّال على الجهاز'; }
+  else if(!getSyncToken()){ cls='np-err'; txt='محتاج كلمة سر المزامنة'; sub='· اضغط هنا'; }
+  else if(__netState==='sync'){ cls='np-sync'; txt='جاري المزامنة...'; }
+  else if(__netState==='err'){ cls='np-err'; txt='المزامنة متعطلة'; sub='· '+(/unauth|كلمة/.test(__netErr)?'كلمة السر غلط':'اضغط للمحاولة تاني'); }
+  else if(pend>0){ cls='np-pend'; txt='لسه مش متزامن'; sub='· '+pend+' تعديل مستني الرفع'; }
+  else if(last){ cls='np-ok'; txt='متصل ومتزامن'; sub='· آخر مزامنة '+lastTxt; }
+  else { cls='np-pend'; txt='متصل — لسه ما اتزامنش'; sub='· اضغط للمزامنة'; }
+  el.className=cls; el.querySelector('.np-txt').textContent=txt; el.querySelector('.np-sub').textContent=sub;
+  el.title=txt+' '+sub+' — اضغط للمزامنة الآن';
+}
+window.addEventListener('online',()=>{ updateNetPill(); if(syncConfigured()&&getSyncToken()) bgSync(); });
+window.addEventListener('offline',()=>{ __netState=''; updateNetPill(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updateNetPill(); });
+setInterval(updateNetPill,20000);
+setTimeout(updateNetPill,600);
 function syncInitUI(){
   const dn=document.getElementById('deviceNameInput'); if(dn) dn.value=getDeviceName();
   const u=document.getElementById('syncUrlInput'), t=document.getElementById('syncTokenInput');
@@ -5383,7 +5438,7 @@ async function syncNow(opts){
     const now=new Date();
     setSyncStatus('✓ تمت المزامنة '+now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),'#16A34A');
   }catch(e){
-    setSyncStatus('⚠️ تعذّرت المزامنة — راجعي الرابط والاتصال بالإنترنت.','#DC2626');
+    setSyncStatus('⚠️ '+(String(e&&e.message)==='unauthorized'?'كلمة السر غلط — ':'')+'تعذّرت المزامنة — راجعي الرابط والاتصال بالإنترنت.','#DC2626');
   }finally{ __syncing=false; if(__syncAgain){ __syncAgain=false; bgSync(); } }
 }
 // Best-effort upload after saving/adding a company
@@ -5832,7 +5887,7 @@ if(syncConfigured()) setTimeout(()=>syncNow({silent:true}), 400);
 </script>
 <script id="pwaUpdater">
 /* تحديث تلقائي لنسخة الموقع (الأيفون/PWA): بيقارن رقم الإصدار بالسيرفر وبيعرض زرار تحديث */
-const APP_BUILD='20261209192237';
+const APP_BUILD='20261212170936';
 function appUpdateNow(){
   const go=()=>{ try{ location.replace(location.pathname+'?v='+Date.now()); }catch(e){ location.reload(); } };
   Promise.resolve().then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[])
