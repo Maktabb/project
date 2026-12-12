@@ -1028,18 +1028,18 @@ html[data-mode=dark] .ap-dlg .row button.ok{background:#16A34A}
 #quotePaper.is-en .q-sec,#quotePaper.is-en .qh-metawrap,#quotePaper.is-en th{text-align:left!important}
 #quotePaper.is-en .qh-left{text-align:right}
 #quotePaper.is-en,#quotePaper.is-en *{letter-spacing:normal}
-#netPill{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4500;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);padding:6px 12px 6px 10px;border-radius:100px;font-family:'Cairo',sans-serif;font-size:.74rem;font-weight:700;direction:rtl;cursor:pointer;user-select:none;background:rgba(255,255,255,.96);color:#1F2937;border:1.5px solid #D1D5DB;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:all .25s}
-#netPill .np-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:#9CA3AF}
-#netPill .np-sub{font-weight:500;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#netPill.np-ok{border-color:#86EFAC}#netPill.np-ok .np-dot{background:#16A34A}
-#netPill.np-sync{border-color:#FCD34D}#netPill.np-sync .np-dot{background:#F59E0B;animation:npPulse 1s infinite}
-#netPill.np-pend{border-color:#FDBA74}#netPill.np-pend .np-dot{background:#EA580C}
-#netPill.np-off{border-color:#FCA5A5;background:#FEF2F2}#netPill.np-off .np-dot{background:#DC2626}
-#netPill.np-err{border-color:#FCA5A5}#netPill.np-err .np-dot{background:#DC2626}
-#netPill.np-mini .np-sub{display:none}
-@keyframes npPulse{50%{opacity:.35}}
-@media screen and (max-width:1100px),screen and (hover:none) and (pointer:coarse){#netPill{bottom:calc(74px + env(safe-area-inset-bottom));font-size:.7rem}}
-@media print{#netPill{display:none!important}}
+#netLight{position:relative;display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:100px;background:#1C1C1E;border:1px solid rgba(255,255,255,.18);cursor:pointer;flex:0 0 auto;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+#netLight i{width:9px;height:9px;border-radius:50%;display:block;opacity:.22;transition:opacity .25s,box-shadow .25s}
+#netLight .nl-r{background:#EF4444}#netLight .nl-y{background:#F59E0B}#netLight .nl-g{background:#22C55E}
+#netLight.on-r .nl-r{opacity:1;box-shadow:0 0 7px #EF4444}
+#netLight.on-y .nl-y{opacity:1;box-shadow:0 0 7px #F59E0B}
+#netLight.on-g .nl-g{opacity:1;box-shadow:0 0 7px #22C55E}
+#netLight.blink .nl-y{animation:nlBlink .8s infinite}
+@keyframes nlBlink{50%{opacity:.25;box-shadow:none}}
+#netLightTip{display:none;position:absolute;top:calc(100% + 7px);left:0;z-index:4500;min-width:190px;max-width:260px;background:#1C1C1E;color:#fff;font-family:'Cairo',sans-serif;font-size:.72rem;font-weight:600;line-height:1.6;padding:7px 10px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:normal;text-align:right;direction:rtl}
+#netLight.tip #netLightTip{display:block}
+.sidebar-logo.has-nl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media print{#netLight{display:none!important}}
 </style>
 <style id="iosSkin">
 /* ===== iOS-inspired skin: squircle icons, glass bars, segmented tabs, grouped cards ===== */
@@ -1272,7 +1272,7 @@ setTimeout(go,14000);
 
 <!-- ══════ SIDEBAR ══════ -->
 <aside class="sidebar">
-  <div class="sidebar-logo">مكتب محمود سالم</div>
+  <div class="sidebar-logo has-nl"><span>مكتب محمود سالم</span><span id="netLight" title="حالة المزامنة"><i class="nl-r"></i><i class="nl-y"></i><i class="nl-g"></i><span id="netLightTip"></span></span></div>
   <div class="sidebar-sub">إصدار مشروع تأسيس شركة</div>
 
   <!-- شريط الأرشيف -->
@@ -5312,10 +5312,16 @@ function _pendingCount(){
 function updateNetPill(){ try{ _updateNetPill(); }catch(e){} }
 function _updateNetPill(){
   if(window.CLIENT_MODE) return;
-  let el=document.getElementById('netPill');
-  if(!el){ if(!document.body) return; el=document.createElement('div'); el.id='netPill'; el.innerHTML='<span class="np-dot"></span><span class="np-txt"></span><span class="np-sub"></span>';
-    el.onclick=()=>{ if(!navigator.onLine){ updateNetPill(); return; } if(!getSyncToken()){ askSyncPassword(false); return; } syncNow(); };
-    document.body.appendChild(el); }
+  const el=document.getElementById('netLight'); if(!el) return;
+  if(!el.__wired){ el.__wired=true;
+    el.addEventListener('click',ev=>{ ev.stopPropagation();
+      el.classList.add('tip'); clearTimeout(el.__tt); el.__tt=setTimeout(()=>el.classList.remove('tip'),4000);
+      if(!navigator.onLine||!syncConfigured()) return;
+      if(!getSyncToken()){ askSyncPassword(false); return; }
+      syncNow();
+    });
+    document.addEventListener('click',()=>el.classList.remove('tip'));
+  }
   let cls='', txt='', sub='';
   const last=+_lsGet(SYNC_LAST_KEY)||0;
   const lastTxt=last?new Date(last).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'';
@@ -5328,8 +5334,10 @@ function _updateNetPill(){
   else if(pend>0){ cls='np-pend'; txt='لسه مش متزامن'; sub='· '+pend+' تعديل مستني الرفع'; }
   else if(last){ cls='np-ok'; txt='متصل ومتزامن'; sub='· آخر مزامنة '+lastTxt; }
   else { cls='np-pend'; txt='متصل — لسه ما اتزامنش'; sub='· اضغط للمزامنة'; }
-  el.className=cls; el.querySelector('.np-txt').textContent=txt; el.querySelector('.np-sub').textContent=sub;
-  el.title=txt+' '+sub+' — اضغط للمزامنة الآن';
+  const light={'np-ok':'on-g','np-sync':'on-y blink','np-pend':'on-y','np-off':'on-r','np-err':'on-r'}[cls]||'';
+  el.className=light+(el.classList.contains('tip')?' tip':'');
+  const tip=document.getElementById('netLightTip'); if(tip) tip.textContent=txt+(sub?' '+sub:'');
+  el.title=txt+(sub?' '+sub:'')+' — اضغط للمزامنة الآن';
 }
 window.addEventListener('online',()=>{ updateNetPill(); if(syncConfigured()&&getSyncToken()) bgSync(); });
 window.addEventListener('offline',()=>{ __netState=''; updateNetPill(); });
