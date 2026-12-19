@@ -4352,7 +4352,7 @@ function persistArchive(list){
     const tombs=loadArchiveRaw().filter(r=>r.deleted&&!have.has(r.id));
     localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list.concat(tombs)));
     updateArchiveBadge();
-    try{ setTimeout(updateNetPill,50); }catch(e){}
+    try{ setTimeout(updateNetPill,50); if(!window.CLIENT_MODE&&typeof autoPrevActsSoon==='function') autoPrevActsSoon(); }catch(e){}
     return true;
   }catch(e){
     alert('تعذّر الحفظ — قد تكون مساحة المتصفح ممتلئة.');
@@ -5436,6 +5436,7 @@ async function syncNow(opts){
     await cloudPush(merged.filter(r=>!_rk.has(r.id+'|'+(r.updatedAt||r.createdAt||''))));
     _lsSet(SYNC_LAST_KEY,String(Date.now()));
     renderArchiveList(); updateArchiveBadge();
+    if(!window.CLIENT_MODE) autoPrevActsSoon();
     try{ const w=document.getElementById('apTabApp'); if(w&&w.style.display!=='none'&&!document.getElementById('apDlgOv').classList.contains('show')) renderApproved(); }catch(e){}
     const now=new Date();
     setSyncStatus('✓ تمت المزامنة '+now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),'#16A34A');
@@ -5520,6 +5521,47 @@ function indAutoActivity(cat){
   const cur=sel.value===''?null:ACTIVITIES[+sel.value];
   if(!cur||cur.fee<ACTIVITIES[i].fee){ sel.value=String(i); sel.dispatchEvent(new Event('change')); }
 }
+
+/* ══ أنشطة الشركات السابقة — بتتجمّع تلقائي من الأرشيف ومتقسّمة فئات ══
+   إضافة بس: أي نشاط موجود في المجموعة يفضل مكانه (لو نقلتيه لفئة تانية بإيدك مش بيرجع) */
+const PREV_GROUP='أنشطة الشركات السابقة';
+const PREV_CATS=[
+  ['نشاط دعاية وإعلان وتسويق',/دعاي|إعلان|اعلان|تسويق|جرافيك|ميديا|تصوير|إنتاج فني|انتاج فني|فعاليات|معارض|مؤتمرات/],
+  ['نشاط تكنولوجيا وبرمجيات',/برمج|برامج|تكنولوج|تطبيقات|مواقع|إلكترون|الكترون|نظم المعلومات|شبكات|حاسب|كمبيوتر|سوفت|ذكاء اصطناعي|رقمي|منص[ةه]/],
+  ['نشاط طبي ودوائي',/طبي|طبية|دواء|دوائي|أدوي|ادوي|صيدل|تجميل|مستشف|عياد|معامل طبية|معامل تحاليل|تحاليل طبية|بيطري|علاج/],
+  ['نشاط مقاولات وعقارات',/مقاول|تشييد|بناء|إنشاء|انشاء|عقار|تشطيب|ديكور|تطوير عقاري|كهروميكانيك|صيانة المباني|أعمال مدنية|اعمال مدنية/],
+  ['نشاط سياحة وفنادق ومطاعم',/سياح|فندق|فنادق|مطعم|مطاعم|كافيه|كافتيري|رحلات|حج وعمرة|ضيافة|إطعام|اطعام|وجبات/],
+  ['نشاط نقل وشحن ولوجستيات',/نقل|شحن|لوجست|تخليص|مخازن|تخزين|توصيل|سيارات أجرة|ليموزين/],
+  ['نشاط زراعي وثروة حيوانية',/زراع|استصلاح|دواجن|ثروة حيوانية|مزارع|ماشية|أسماك|اسماك|أعلاف|اعلاف|بذور|شتلات|نباتات/],
+  ['نشاط تعليم وتدريب واستشارات',/تدريب|تعليم|تعليمي|استشار|دراسات جدوى|أكاديمي|اكاديمي|كورسات|دورات|حضانة|مدرس/],
+  ['نشاط صناعي',/صناع|تصنيع|إنتاج|انتاج|مصنع|تعبئة|تغليف|تجميع|خياطة|طباعة|ورش/],
+  ['نشاط استيراد وتصدير',/استيراد|تصدير|الاستيراد|التصدير/],
+  ['نشاط تجاري وتوريدات',/تجار|توريد|بيع|شراء|توزيع|وكال|تسويق|منتجات|معدات|مستلزمات|أجهزة|اجهزة|قطع غيار|ملابس|أدوات|ادوات/],
+];
+const PREV_OTHER='نشاط خدمات عامة وأخرى';
+function _prevCatFor(line){ for(const [n,re] of PREV_CATS){ if(re.test(line)) return n; } return PREV_OTHER; }
+function autoPrevActs(){
+  try{
+    const st=loadActStore();
+    const mine=st.cats.filter(c=>c.group===PREV_GROUP);
+    const have=new Set(); mine.forEach(c=>c.subs.forEach(t=>have.add(_normAct(t))));
+    const add={};
+    loadArchive().forEach(r=>{ if(!r||r.intake) return;
+      String((r.state&&r.state.actDetail)||'').split('\n').map(_normAct).filter(l=>l&&l.length>2).forEach(l=>{
+        if(have.has(l)) return; have.add(l); const n=_prevCatFor(l); (add[n]=add[n]||[]).push(l); }); });
+    const names=Object.keys(add); if(!names.length) return 0;
+    let cnt=0;
+    names.forEach(n=>{ let c=mine.find(x=>x.name===n);
+      if(!c){ const idx=PREV_CATS.findIndex(x=>x[0]===n); c={id:'prev_'+(idx<0?'other':idx),name:n,group:PREV_GROUP,subs:[]}; st.cats.push(c); mine.push(c); }
+      c.subs=c.subs.concat(add[n]); cnt+=add[n].length; });
+    const ord=n=>{ const i=PREV_CATS.findIndex(x=>x[0]===n); return i<0?99:i; };
+    const others=st.cats.filter(c=>c.group!==PREV_GROUP);
+    st.cats=others.concat(st.cats.filter(c=>c.group===PREV_GROUP).sort((x,y)=>ord(x.name)-ord(y.name)));
+    saveActStore(st);
+    return cnt;
+  }catch(e){ console.warn('prevActs',e); return 0; }
+}
+let __prevT=null; function autoPrevActsSoon(){ clearTimeout(__prevT); __prevT=setTimeout(autoPrevActs,2500); }
 function actCatOptions(st,sel){
   const groups={}; st.cats.forEach(c=>{ const g=c.group||'عام'; (groups[g]=groups[g]||[]).push(c); });
   return Object.keys(groups).map(g=>'<optgroup label="'+escapeHtml(g)+'">'+groups[g].map(c=>'<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+escapeHtml(c.name)+' ('+c.subs.length+')</option>').join('')+'</optgroup>').join('');
@@ -5886,7 +5928,7 @@ setTimeout(recalc, 120);
 updateArchiveBadge();
 renderActCatSel(); renderActPicker();
 // add the Law-72 activities group once (after pulling the shared store so we don't clobber it)
-(async()=>{ try{ if(syncConfigured()) await refreshBeforeWrite(); }catch(e){} ensureLaw72Seed(); ensureIndSeed(); })();
+(async()=>{ try{ if(syncConfigured()) await refreshBeforeWrite(); }catch(e){} ensureLaw72Seed(); ensureIndSeed(); autoPrevActs(); })();
 // Cloud sync: fill the settings fields and pull the shared archive on startup
 syncInitUI();
 if(syncConfigured()) setTimeout(()=>syncNow({silent:true}), 400);
